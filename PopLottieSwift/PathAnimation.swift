@@ -12,7 +12,7 @@ public struct AnimationColour
 	public var red,green,blue : Double
 	public var alpha = 1.0
 	
-	var cgColor : CGColor	{	return CGColor(red:red,green: green,blue: blue,alpha: alpha)	}
+	public var cgColor : CGColor	{	return CGColor(red:red,green: green,blue: blue,alpha: alpha)	}
 	
 	static public var magenta : AnimationColour	{	return AnimationColour(red:1,green:0,blue:1)	}
 	static public var blue : AnimationColour	{	return AnimationColour(red:0,green:0,blue:1)	}
@@ -172,7 +172,7 @@ protocol AnimationRenderer
 public class AnimationFrame
 {
 	public var shapes : [AnimationShape] = []
-	var CanvasRect = CGRect()
+	public var canvasRect = CGRect()
 	
 	public init()
 	{
@@ -204,7 +204,7 @@ public class AnimationFrame
 		var Shapes : [AnimationShape] = []
 		if ( IncludeDebug )
 		{
-			let RectPath = AnimationPath.CreateRect(Rect:self.CanvasRect)
+			let RectPath = AnimationPath.CreateRect(Rect:self.canvasRect)
 			var RectShape = AnimationShape(Paths: [RectPath], Name:"Canvas Rect")
 			RectShape.FillColour = AnimationColour.magenta
 			RectShape.StrokeColour = AnimationColour.blue
@@ -282,22 +282,30 @@ public class AnimationPath
 	public var EllipsePath : Ellipse? = nil
 	public var Text : AnimationText? = nil
 	
-	init(_ path:[BezierPoint])
+	public init(_ path:[BezierPoint])
 	{
 		BezierPath = path
 	}
 
-	init(_ ellipse:Ellipse)
+	public init(_ ellipse:Ellipse)
 	{
 		EllipsePath = ellipse
 	}
 	
-	init(_ text:AnimationText)
+	public init(_ text:AnimationText)
 	{
 		Text = text
 	}
 	
-	static func CreateRect(Center:Vector2,Size:Vector2,CornerRadius:Double?=nil) -> AnimationPath
+	public init(_ rect:CGRect)
+	{
+		let rectPath = Self.CreateRect(Rect: rect)
+		self.BezierPath = rectPath.BezierPath
+		self.EllipsePath = rectPath.EllipsePath
+		self.Text = rectPath.Text
+	}
+	
+	public static func CreateRect(Center:Vector2,Size:Vector2,CornerRadius:Double?=nil) -> AnimationPath
 	{
 		let l = Center.x - (Size.x/2.0)
 		let r = Center.x + (Size.x/2.0)
@@ -351,7 +359,7 @@ public class AnimationPath
 		}
 	}
 	
-	static func CreateRect(Rect:CGRect) -> AnimationPath
+	public static func CreateRect(Rect:CGRect) -> AnimationPath
 	{
 		var Center = Vector2( Rect.midX, Rect.midY )
 		var Size = Vector2( Rect.width, Rect.height )
@@ -386,13 +394,13 @@ public class AnimationShape
 	public var StrokeWidth : Double = 1
 	public var Name : String		//	layer name in lottie
 	
-	init(Paths: [AnimationPath], Name: String)
+	public init(Paths: [AnimationPath], Name: String)
 	{
 		self.Paths = Paths
 		self.Name = Name
 	}
 	
-	func CreateCGPath() -> CGPath
+	public func CreateCGPath() -> CGPath
 	{
 		let Shape = CGMutablePath()
 		
@@ -507,14 +515,14 @@ public class AnimationShape
 public protocol PathAnimation
 {
 	//	this should _probably_ return paths, and the renderer manage layers...
-	func RenderFrame(frameNumber:FrameNumber,contentRect:CGRect,scaleMode:ScaleMode,IncludeHiddenLayers:Bool) -> AnimationFrame
+	func RenderFrame(frameNumber:FrameNumber,contentRect:CGRect,scaleMode:ScaleMode,IncludeHiddenLayers:Bool) throws -> AnimationFrame
 	func TimeToFrame(PlayTime:TimeInterval,Looped:Bool) -> FrameNumber
 }
 
 
-extension PathAnimation
+public extension PathAnimation
 {
-	func Render(PlayTime:TimeInterval,contentRect:CGRect,scaleMode:ScaleMode,IncludeHiddenLayers:Bool) -> AnimationFrame
+	public func RenderFrame(PlayTime:TimeInterval,contentRect:CGRect,scaleMode:ScaleMode,IncludeHiddenLayers:Bool) throws -> AnimationFrame
 	{
 		//	get the time, move it to lottie-anim space and loop it
 		var Frame = TimeToFrame(PlayTime: PlayTime,Looped:true)
@@ -522,7 +530,7 @@ extension PathAnimation
 		{
 			Frame = 0.0
 		}
-		return RenderFrame( frameNumber:Frame, contentRect:contentRect, scaleMode:scaleMode, IncludeHiddenLayers: IncludeHiddenLayers)
+		return try RenderFrame( frameNumber:Frame, contentRect:contentRect, scaleMode:scaleMode, IncludeHiddenLayers: IncludeHiddenLayers)
 	}
 }
 

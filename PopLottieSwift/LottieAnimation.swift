@@ -64,78 +64,16 @@ class LottieLoadWrapper
 }
 
 
-
-
-//	struct to allow auto hashable
-class LottieAnimation : PathAnimation
+extension Root : PathAnimation
 {
-	var lottie : Root? = nil
-	/*
-	static func == (lhs: LottieAnimation, rhs: LottieAnimation) -> Bool
+	public func TimeToFrame(PlayTime: TimeInterval, Looped: Bool) -> FrameNumber
 	{
-		return lhs.lottie == rhs.lottie
-	}
-	func hash(into hasher: inout Hasher)
-	{
-		hasher.combine(lottie)
-	}
-	*/
-	init(filename:URL)
-	{
-		Task()
-		{
-			do
-			{
-				lottie = await try GetLottieAnimation(Url: filename)
-			}
-			catch
-			{
-				OnError(error.localizedDescription)
-			}
-		}
+		return self.TimeToFrame( PlayTime, Looped: Looped )
 	}
 	
-	init(lottie:Root)
+	public func RenderFrame(frameNumber: FrameNumber, contentRect: CGRect, scaleMode: ScaleMode, IncludeHiddenLayers: Bool) throws -> AnimationFrame
 	{
-		self.lottie = lottie
-	}
-	
-	func OnError(_ error:String)
-	{
-		//	todo: change graphics to an error (X!)
-	}
-	
-	
-	func TimeToFrame(PlayTime: TimeInterval, Looped: Bool) -> FrameNumber
-	{
-		if let Anim = lottie
-		{
-			return Anim.TimeToFrame( PlayTime, Looped: Looped )
-		}
-		return FrameNumber.nan
-	}
-	
-	
-	func RenderFrame(frameNumber: FrameNumber, contentRect: CGRect, scaleMode: ScaleMode,IncludeHiddenLayers:Bool) -> AnimationFrame
-	{
-		do
-		{
-			if let Anim = lottie
-			{
-				return try Render( lottie: Anim, Frame: frameNumber, ContentRect: contentRect, scaleMode: scaleMode,IncludeHiddenLayers:IncludeHiddenLayers)
-			}
-		}
-		catch
-		{
-			print(error)
-		}
-		return AnimationFrame()
-	}
-	
-	
-	//	like for like source of the c# Render()
-	func Render(lottie:Root,Frame:FrameNumber,ContentRect:CGRect,scaleMode:ScaleMode,IncludeHiddenLayers:Bool) throws -> AnimationFrame
-	{
+		let lottie = self
 		//Debug.Log($"Time = {Time.TotalSeconds} ({lottie.FirstKeyframe.TotalSeconds}...{lottie.LastKeyframe.TotalSeconds})");
 
 		//	work out the placement of the canvas - all the shapes are in THIS canvas space
@@ -149,8 +87,8 @@ class LottieAnimation : PathAnimation
 
 		//	scale-to-canvas transformer
 		var ExtraScale = 1.0;	//	for debug zooming
-		var ScaleToCanvasWidth = (ContentRect.width / lottie.w)*ExtraScale;
-		var ScaleToCanvasHeight = (ContentRect.height / lottie.h)*ExtraScale;
+		var ScaleToCanvasWidth = (contentRect.width / lottie.w)*ExtraScale;
+		var ScaleToCanvasHeight = (contentRect.height / lottie.h)*ExtraScale;
 		var Stretch = scaleMode == ScaleMode.StretchToFill;
 		
 		//	todo: handle scale + crop (scale up)
@@ -166,14 +104,14 @@ class LottieAnimation : PathAnimation
 		
 		//	gr: work this out properly....
 		var CenterAlign = true;
-		var RootTransformer = Transformer( ContentRect.min, Vector2.zero, ScaleToCanvas, 0.0 );
-		OutputFrame.CanvasRect = RootTransformer.LocalToWorldPosition(LottieCanvasRect);
+		var RootTransformer = Transformer( contentRect.min, Vector2.zero, ScaleToCanvas, 0.0 );
+		OutputFrame.canvasRect = RootTransformer.LocalToWorldPosition(LottieCanvasRect);
 		if ( CenterAlign )
 		{
-			var Centering = (ContentRect.max - OutputFrame.CanvasRect.max)/2.0;
-			RootTransformer = Transformer( ContentRect.min + Centering, Vector2.zero, ScaleToCanvas, 0.0 );
+			var Centering = (contentRect.max - OutputFrame.canvasRect.max)/2.0;
+			RootTransformer = Transformer( contentRect.min + Centering, Vector2.zero, ScaleToCanvas, 0.0 );
 			//	re-write canvas to make sure this is correct
-			OutputFrame.CanvasRect = RootTransformer.LocalToWorldPosition(LottieCanvasRect);
+			OutputFrame.canvasRect = RootTransformer.LocalToWorldPosition(LottieCanvasRect);
 		}
 		
 		var CurrentPaths : [AnimationPath] = []
@@ -231,11 +169,11 @@ class LottieAnimation : PathAnimation
 			var Children = Group.ChildrenBackToFront;
 
 			//	elements (shapes) in the layer may be in the wrong order, so need to pre-extract style & transform
-			var GroupTransform = try Group.GetTransformer(Frame);
+			var GroupTransform = try Group.GetTransformer(frameNumber);
 			GroupTransform.Parent = ParentTransform;
-			var GroupStyleMaybe = Group.GetShapeStyle(Frame);
+			var GroupStyleMaybe = Group.GetShapeStyle(frameNumber);
 			var GroupStyle = GroupStyleMaybe ?? ShapeStyle();
-			var GroupAlpha = Group.GetAlpha(Frame);
+			var GroupAlpha = Group.GetAlpha(frameNumber);
 			GroupAlpha *= LayerAlpha;
 			
 			
@@ -279,8 +217,8 @@ class LottieAnimation : PathAnimation
 				
 				if let path = Child as? ShapePath
 				{
-					var Trim = Group.GetPathTrim(Frame);
-					var Bezier = path.Path_Bezier.GetBezier(Frame);
+					var Trim = Group.GetPathTrim(frameNumber);
+					var Bezier = path.Path_Bezier.GetBezier(frameNumber);
 					var Points = Bezier.GetControlPoints(Trim);
 					var RenderPoints : [BezierPoint] = []
 					
@@ -338,8 +276,8 @@ class LottieAnimation : PathAnimation
 				if let ellipse = Child as? ShapeEllipse
 				{
 					var RenderEllipse = Ellipse()
-					var EllipseSize = GroupTransform.LocalToWorldSize(try ellipse.Size.GetValueVec2(Frame));
-					var LocalCenter = try ellipse.Center.GetValueVec2(Frame);
+					var EllipseSize = GroupTransform.LocalToWorldSize(try ellipse.Size.GetValueVec2(frameNumber));
+					var LocalCenter = try ellipse.Center.GetValueVec2(frameNumber);
 					var EllipseCenter = GroupTransform.LocalToWorldPosition(LocalCenter);
 					
 					RenderEllipse.Center = EllipseCenter;
@@ -349,9 +287,9 @@ class LottieAnimation : PathAnimation
 		
 				if let rectangle = Child as? ShapeRectangle
 				{
-					var LocalSize = try rectangle.Size.GetValueVec2(Frame)
-					var LocalCenter = try rectangle.Center.GetValueVec2(Frame)
-					var LocalCornerRadius = rectangle.CornerRadius.GetValue(Frame)
+					var LocalSize = try rectangle.Size.GetValueVec2(frameNumber)
+					var LocalCenter = try rectangle.Center.GetValueVec2(frameNumber)
+					var LocalCornerRadius = rectangle.CornerRadius.GetValue(frameNumber)
 
 					var RectCenter = GroupTransform.LocalToWorldPosition(LocalCenter);
 					var RectSize = GroupTransform.LocalToWorldSize(LocalSize)
@@ -403,7 +341,7 @@ class LottieAnimation : PathAnimation
 		//	layers go front to back
 		for Layer in lottie.LayersBackToFront
 		{
-			if ( !Layer.IsVisible(Frame) && !IncludeHiddenLayers )
+			if ( !Layer.IsVisible(frameNumber) && !IncludeHiddenLayers )
 			{
 				continue;
 			}
@@ -418,15 +356,15 @@ class LottieAnimation : PathAnimation
 				}
 				else
 				{
-					var ParentLayerTransform = try ParentLayers[0].Transform.GetTransformer(Frame);
+					var ParentLayerTransform = try ParentLayers[0].Transform.GetTransformer(frameNumber);
 					ParentLayerTransform.Parent = ParentTransformer;
 					ParentTransformer = ParentLayerTransform;
 				}
 			}
 			
-			var LayerTransform = try Layer.Transform.GetTransformer(Frame);
+			var LayerTransform = try Layer.Transform.GetTransformer(frameNumber);
 			LayerTransform.Parent = ParentTransformer;
-			var LayerOpacity = Layer.Transform.GetAlpha(Frame);
+			var LayerOpacity = Layer.Transform.GetAlpha(frameNumber);
 			
 			//	skip hidden layers
 			if ( LayerOpacity <= 0 && !IncludeHiddenLayers )

@@ -13,6 +13,20 @@ typealias UIViewRepresentable = NSViewRepresentable
 
 
 
+internal struct LottieError : LocalizedError
+{
+	let description: String
+	
+	public init(_ description: String) {
+		self.description = description
+	}
+	
+	public var errorDescription: String? {
+		description
+	}
+	
+}
+
 
 class RenderView : UIView
 {
@@ -251,15 +265,24 @@ public struct LottieView : View, AnimationRenderer
 	
 	func Render(contentRect: CGRect) -> AnimationFrame
 	{
-		if let anim = animation
+		guard let anim = animation else
 		{
-			let AnimTime = animTime * 1.0
-			let IncludeHiddenLayers = false	//	need to keep hidden layers to avoid CAShapeLayer implicit animations
-			let Layers = anim.Render(PlayTime: AnimTime, contentRect: contentRect, scaleMode: scaleMode, IncludeHiddenLayers: IncludeHiddenLayers)
+			return AnimationFrame()
+		}
+
+		let AnimTime = animTime * 1.0
+		let IncludeHiddenLayers = false	//	need to keep hidden layers to avoid CAShapeLayer implicit animations
+		do
+		{
+			let Layers = try anim.RenderFrame(PlayTime: AnimTime, contentRect: contentRect, scaleMode: scaleMode, IncludeHiddenLayers: IncludeHiddenLayers)
 			OnPreRender(Layers)
 			return Layers
 		}
-		return AnimationFrame()
+		catch
+		{
+			print("LottieView::Render error \(error.localizedDescription)")
+			return AnimationFrame()
+		}
 	}
 	
 	public init(resourceFilename:String)
@@ -280,7 +303,8 @@ public struct LottieView : View, AnimationRenderer
 	public init(filename:URL,externalPlayState:Binding<PlayState?>=Binding.constant(nil),OnPreRender:@escaping (AnimationFrame)->Void=LottieView.OnPreRenderNoop)
 	{
 		self.fileUrl = filename
-		self.animation = LottieAnimation(filename: filename)
+		//	now just root
+		//self.animation = LottieAnimation(filename: filename)
 		self.OnPreRender = OnPreRender
 		self._exernalPlayState = externalPlayState
 	}
@@ -288,7 +312,8 @@ public struct LottieView : View, AnimationRenderer
 	//	use pre-existing/loaded doc
 	public init(lottie:Root,OnPreRender:@escaping (AnimationFrame)->Void)
 	{
-		self.animation = LottieAnimation(lottie: lottie)
+		//	now just root
+		//self.animation = LottieAnimation(lottie: lottie)
 		self.OnPreRender = OnPreRender
 		self._exernalPlayState = Binding.constant(nil)
 	}
