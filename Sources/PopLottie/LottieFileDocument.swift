@@ -7,7 +7,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-public typealias LottieJson = PopLottie.Root
 
 
 //	app-defined custom type
@@ -34,19 +33,19 @@ public class LottieDocument : ReferenceFileDocument
 		]
 	}
 	
-	public var content : LottieJson
+	public var content : LottieRoot
 	
-	public func snapshot(contentType: UTType) throws -> LottieJson 
+	public func snapshot(contentType: UTType) throws -> LottieRoot 
 	{
 		return content
 	}
 	
 	public init()
 	{
-		self.content = LottieJson(Width: 100, Height: 100, Name: "New Animation", DurationSeconds: 10)
+		self.content = LottieRoot(Width: 100, Height: 100, Name: "New Animation", DurationSeconds: 10)
 	}
 	
-	public init(content:LottieJson)
+	public init(content:LottieRoot)
 	{
 		self.content = content
 	}
@@ -63,7 +62,7 @@ public class LottieDocument : ReferenceFileDocument
 			}
 			//let fileContentsJson = String(data: fileContents, encoding: .utf8)!
 			let decoder = JSONDecoder()
-			self.content = try decoder.decode( LottieJson.self, from: fileContents)
+			self.content = try decoder.decode( LottieRoot.self, from: fileContents)
 		}
 		catch
 		{
@@ -72,7 +71,7 @@ public class LottieDocument : ReferenceFileDocument
 	}
 	
 	
-	public func fileWrapper(snapshot: LottieJson, configuration: WriteConfiguration) throws -> FileWrapper 
+	public func fileWrapper(snapshot: LottieRoot, configuration: WriteConfiguration) throws -> FileWrapper 
 	{
 		let encoder = JSONEncoder()
 		encoder.outputFormatting = .prettyPrinted

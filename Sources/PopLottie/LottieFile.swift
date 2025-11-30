@@ -1243,9 +1243,10 @@ class ShapeEllipse : Shape
 	}
 }
 
-class ShapeGroup : Shape
+public class ShapeGroup : Shape
 {
 	public var it : [ShapeWrapper] = []	//	children
+	public var children : [ShapeWrapper]		{	it	}
 	public var ChildrenFrontToBack : [Shape]	{	it.map{ sw in sw.TheShape }	}
 	public var ChildrenBackToFront : [Shape]	{	ChildrenFrontToBack.reversed()	}
 	
@@ -1579,7 +1580,9 @@ public struct LayerMeta : Decodable, Identifiable	//	shape layer
 
 
 //	seems a little faster as struct
-public class Root : Decodable
+//	gr: try and move this all back to being a struct
+//		involves turning all classes into enums
+public struct LottieRoot : Decodable
 {
 	public func FrameToTime(_ FrameNumber:FrameNumber) -> TimeInterval
 	{

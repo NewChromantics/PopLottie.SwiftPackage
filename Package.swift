@@ -25,8 +25,7 @@ let package = Package(
 	targets: [
 
 		.target(
-			name: "PopLottie",
-			path: "./PopLottieSwift"
+			name: "PopLottie"
 		)
 	]
 )

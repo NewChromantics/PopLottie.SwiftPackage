@@ -310,7 +310,7 @@ public struct LottieView : View, AnimationRenderer
 	}
 
 	//	use pre-existing/loaded doc
-	public init(lottie:Root,OnPreRender:@escaping (AnimationFrame)->Void)
+	public init(lottie:LottieRoot,OnPreRender:@escaping (AnimationFrame)->Void)
 	{
 		//	now just root
 		//self.animation = LottieAnimation(lottie: lottie)
