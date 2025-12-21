@@ -1469,6 +1469,20 @@ public class Transformer
 	
 }
 
+
+public struct AssetMeta : Decodable, Identifiable
+{
+	//	assets have actual string IDs, referenced elsewhere with .refId
+	public var id : String
+	
+	public var layers : [LayerMeta]
+	public var nm : String;// = "Lottie File"
+	public var Name : String { nm ?? "Unnamed"	}
+	public var fr : Double
+	public var FramesPerSecond : Double { fr	}
+}
+
+
 public struct LayerMeta : Decodable, Identifiable	//	shape layer
 {
 	//	gr: the layer type doesn't have a built in uid unless it needs it for parenting...
@@ -1492,22 +1506,23 @@ public struct LayerMeta : Decodable, Identifiable	//	shape layer
 		return true;
 	}
 
-	public var ip : Double
+	public var ip : Double	//	in-point
 	public var FirstKeyFrame : FrameNumber	{	ip	}	//	visible after this
-	public var op : Double;	//	= 10
-	public var LastKeyFrame : FrameNumber	{	op	}		//	invisible after this (time?)
+	public var op : Double;	//	out-point
+	public var LastKeyFrame : FrameNumber	{	op	}		//	invisible after this
+	public var duration : FrameNumber	{	op - ip	}
 	
 	public var nm : String;// = "Lottie File"
 	public var Name : String { nm ?? "Unnamed"	}
 
 	public var refId : String?
-	public var ResourceId : String { refId ?? ""	}
+	public var ResourceId : String? { refId }	//	pointer to an asset
 	public var ind : Int?
 	public var LayerId : Int { ind ?? 0	}	//	for parenting
 	public var parent : Int? = nil
 	
-	public var st : Double
-	public var StartTime : FrameNumber { st }
+	public var st : Double?
+	public var StartTimeOffset : FrameNumber { st ?? 0 }	//	should only be used for layers that render assets?
 
 	public var ddd : Int
 	public var ThreeDimensions : Bool	{	ddd == 3	}
@@ -1617,7 +1632,7 @@ public struct LottieRoot : Decodable
 	public var Name : String {	nm ?? "Unnamed"	}
 	public var ddd : Int = 0	//	not sure what this is, but when it's 3 "things are reversed"
 
-	//public var AssetMeta[]	assets;
+	public var assets : [AssetMeta]
 	public var layers : [LayerMeta]
 	public var LayersFrontToBack : [LayerMeta]	{	layers	}
 	public var LayersBackToFront : [LayerMeta]	{	LayersFrontToBack.reversed()	}
@@ -1631,6 +1646,7 @@ public struct LottieRoot : Decodable
 	public init(Width:Int,Height:Int,Name:String,DurationSeconds:Double)
 	{
 		layers = []
+		assets = []
 		v = LottieFormatVersion
 		fr = 15
 		ip = 0.0
@@ -1639,6 +1655,15 @@ public struct LottieRoot : Decodable
 		h = CGFloat(Height)
 		nm = Name
 
+	}
+	
+	public func GetAsset(assetId:String) throws -> AssetMeta
+	{
+		guard let match = assets.first(where: { $0.id == assetId }) else
+		{
+			throw LottieError("No asset with id \(assetId)")
+		}
+		return match
 	}
 	
 }

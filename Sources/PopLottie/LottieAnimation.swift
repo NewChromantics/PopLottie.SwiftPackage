@@ -277,19 +277,18 @@ extension LottieRoot : PathAnimation
 				FinishShape();
 			}
 		}
-	
-		//	layers go front to back
-		for Layer in lottie.LayersBackToFront
+
+		func RenderLayer(layer:LayerMeta) throws
 		{
-			if ( !Layer.IsVisible(frameNumber) && !IncludeHiddenLayers )
+			if ( !layer.IsVisible(frameNumber) && !IncludeHiddenLayers )
 			{
-				continue;
+				return
 			}
 			
 			var ParentTransformer = RootTransformer;
-			if ( Layer.parent != nil )
+			if ( layer.parent != nil )
 			{
-				var ParentLayers = lottie.layers.filter{ l in return l.LayerId == Layer.parent! }
+				var ParentLayers = lottie.layers.filter{ l in return l.LayerId == layer.parent! }
 				if ( ParentLayers.count != 1 )
 				{
 					print("Too few or too many parent layers for {Layer.Name} (parent={Layer.parent})")
@@ -302,24 +301,24 @@ extension LottieRoot : PathAnimation
 				}
 			}
 			
-			var LayerTransform = try Layer.Transform.GetTransformer(frameNumber);
+			var LayerTransform = try layer.Transform.GetTransformer(frameNumber);
 			LayerTransform.Parent = ParentTransformer;
-			var LayerOpacity = Layer.Transform.GetAlpha(frameNumber);
+			var LayerOpacity = layer.Transform.GetAlpha(frameNumber);
 			
 			//	skip hidden layers
 			if ( LayerOpacity <= 0 && !IncludeHiddenLayers )
 			{
-				continue;
+				return
 			}
-
+			
 			try BeginShape();
 			
 			//	if Layer.type == LayerType.Text
-			if let text = Layer.Text
+			if let text = layer.Text
 			{
 				do
 				{
-					try RenderText( text, LayerTransform, LayerOpacity, LayerName:Layer.Name)
+					try RenderText( text, LayerTransform, LayerOpacity, LayerName:layer.Name)
 				}
 				catch
 				{
@@ -329,13 +328,13 @@ extension LottieRoot : PathAnimation
 			
 			//	gr: if Layer.type == LayerType.Shape
 			//	render the shape
-			for Shape in Layer.ChildrenBackToFront
+			for Shape in layer.ChildrenBackToFront
 			{
 				do
 				{
 					if let group = Shape as? ShapeGroup
 					{
-						try RenderGroup(group,LayerTransform,LayerOpacity, LayerName:Layer.Name);
+						try RenderGroup(group,LayerTransform,LayerOpacity, LayerName:layer.Name);
 					}
 					else
 					{
@@ -347,7 +346,25 @@ extension LottieRoot : PathAnimation
 					print(error)
 				}
 			}
+			
+			
+			//	render assets on this layer
+			if let assetId = layer.ResourceId
+			{
+				let asset = try lottie.GetAsset(assetId: assetId)
+				for layer in asset.layers
+				{
+					try RenderLayer(layer: layer)
+				}
+			}
+			
 			try FinishLayerShape();
+		}
+
+		//	layers go front to back
+		for Layer in lottie.LayersBackToFront
+		{
+			try RenderLayer(layer: Layer)
 		}
 		
 		return OutputFrame;
