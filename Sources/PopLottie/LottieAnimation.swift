@@ -288,7 +288,7 @@ extension LottieRoot : PathAnimation
 			var ParentTransformer = RootTransformer;
 			if ( layer.parent != nil )
 			{
-				var ParentLayers = lottie.layers.filter{ l in return l.LayerId == layer.parent! }
+				var ParentLayers = lottie.layers.filter{ l in return l.LayerUid == layer.parent! }
 				if ( ParentLayers.count != 1 )
 				{
 					print("Too few or too many parent layers for {Layer.Name} (parent={Layer.parent})")

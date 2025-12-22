@@ -1512,13 +1512,13 @@ public struct LayerMeta : Decodable, Identifiable	//	shape layer
 	public var LastKeyFrame : FrameNumber	{	op	}		//	invisible after this
 	public var duration : FrameNumber	{	op - ip	}
 	
-	public var nm : String;// = "Lottie File"
+	public var nm : String?
 	public var Name : String { nm ?? "Unnamed"	}
 
 	public var refId : String?
 	public var ResourceId : String? { refId }	//	pointer to an asset
 	public var ind : Int?
-	public var LayerId : Int { ind ?? 0	}	//	for parenting
+	public var LayerUid : Int? { ind }	//	for parenting - this is supposed to be unique throughout the file?
 	public var parent : Int? = nil
 	
 	public var st : Double?
